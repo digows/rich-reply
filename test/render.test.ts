@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { ZodError } from "zod";
 import { createRenderer, defaultTheme, defineTheme, type RenderedImage, type RichReplyInput } from "../src/index.ts";
 import { emojiImage } from "../src/emoji.ts";
+import { listItems } from "../src/templates/shared.ts";
 
 const pngSignature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const renderer = createRenderer();
@@ -102,4 +103,11 @@ test("emoji come from the bundled Twemoji set", async () =>
   assert.notEqual(await emojiImage("❤️"), "");
   assert.notEqual(await emojiImage("👨‍👩‍👧"), "");
   assert.equal(await emojiImage("\u{10FFFF}"), "");
+});
+
+test("a done item's check mark is drawn, not a font glyph, so any theme font shows it", () =>
+{
+  const marker = JSON.stringify(listItems([{ text: "Café", checked: true }], defaultTheme));
+  assert.ok(marker.includes("data:image/svg+xml;base64,"));
+  assert.ok(!marker.includes("✓"));
 });

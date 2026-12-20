@@ -1,4 +1,4 @@
-import { box, type Element, text } from "../element.ts";
+import { box, type Element, image, text } from "../element.ts";
 import type { ListItem, TableColumn } from "../schema.ts";
 import type { Theme } from "../theme.ts";
 
@@ -11,6 +11,15 @@ export function cellText(value: string | number, theme: Theme): string
 export function heading(value: string, theme: Theme): Element
 {
   return text(value, { fontSize: theme.fontSize.xl, fontWeight: 700, color: theme.colors.text, lineHeight: 1.2 });
+}
+
+/** A check mark drawn as SVG, so it shows whatever font the theme uses. */
+function checkMark(size: number, color: string): Element
+{
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${size}" height="${size}">`
+    + `<path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="${color}" stroke-width="3.2" stroke-linecap="round" `
+    + `stroke-linejoin="round"/></svg>`;
+  return image(`data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`, size, size);
 }
 
 /** The items of a list: a check mark when any item says whether it is done, a bullet otherwise. */
@@ -31,7 +40,7 @@ export function listItems(items: readonly ListItem[], theme: Theme): Element
         backgroundColor: item.checked === true ? theme.colors.tones.success.text : theme.colors.background,
         border: `2px solid ${item.checked === true ? theme.colors.tones.success.text : theme.colors.border}`,
       }, item.checked === true
-        ? [text("✓", { fontSize: theme.fontSize.sm, fontWeight: 700, color: theme.colors.background })]
+        ? [checkMark(Math.round(size * 0.7), theme.colors.background)]
         : [])
       : box({ width: 10, height: 10, flexShrink: 0, marginTop: 12, borderRadius: 5,
         backgroundColor: theme.colors.accent });
