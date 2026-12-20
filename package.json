@@ -1,0 +1,73 @@
+{
+  "name": "rich-reply",
+  "version": "0.1.0",
+  "description": "Turn lists, tables, status cards and charts into PNG images for AI agents and chatbots on WhatsApp, Telegram, SMS/MMS and Signal. Chart to PNG and table image in Node.js with Satori and ECharts: no browser, no Puppeteer, no network.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "fonts",
+    "README.md",
+    "LICENSE",
+    "NOTICE.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "ai-agent",
+    "llm",
+    "chatbot",
+    "whatsapp",
+    "whatsapp-image",
+    "telegram",
+    "sms",
+    "mms",
+    "signal",
+    "chart-to-png",
+    "chart-to-image",
+    "table-image",
+    "table-to-png",
+    "png",
+    "image-generation",
+    "satori",
+    "echarts",
+    "resvg",
+    "no-puppeteer",
+    "no-browser",
+    "server-side-rendering",
+    "nodejs"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/digows/rich-reply.git"
+  },
+  "homepage": "https://github.com/digows/rich-reply#readme",
+  "bugs": "https://github.com/digows/rich-reply/issues",
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --test --test-concurrency=1 test/*.test.ts",
+    "examples": "node scripts/examples.ts"
+  },
+  "dependencies": {
+    "@resvg/resvg-wasm": "2.6.2",
+    "@twemoji/svg": "15.0.0",
+    "echarts": "6.1.0",
+    "satori": "0.19.3",
+    "zod": "4.3.6"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "@types/react": "19.2.7",
+    "typescript": "5.9.3"
+  }
+}

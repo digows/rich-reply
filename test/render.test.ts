@@ -1,0 +1,105 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { ZodError } from "zod";
+import { createRenderer, defaultTheme, defineTheme, type RenderedImage, type RichReplyInput } from "../src/index.ts";
+import { emojiImage } from "../src/emoji.ts";
+
+const pngSignature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+const renderer = createRenderer();
+
+const inputs: Readonly<Record<string, RichReplyInput>> = {
+  checklist: { template: "list", title: "Hoje ✅", items: [{ text: "Pão francês", checked: true }, { text: "Remédio", detail: "9:00", checked: false }] },
+  list: { template: "list", items: [{ text: "Ação" }, { text: "Atenção" }] },
+  table: { template: "table", columns: [{ label: "Item" }, { label: "Valor", align: "right" }], rows: [["Água", 90.5], ["Luz", 180]] },
+  status: { template: "status", title: "Infiltração", status: { label: "Em andamento", tone: "info" }, fields: [{ label: "Próximo passo", value: "Visita" }] },
+  bar: { template: "chart", chart: { type: "bar", categories: ["A", "B"], series: [{ name: "S", values: [1, 2] }] } },
+  line: { template: "chart", chart: { type: "line", categories: ["A", "B"], series: [{ name: "S", values: [1, 2] }, { name: "T", values: [2, 1] }] } },
+  pie: { template: "chart", chart: { type: "pie", categories: ["A", "B"], series: [{ name: "S", values: [1, 2] }] } },
+  layout: { template: "layout", root: { type: "column", children: [
+    { type: "row", justify: "between", children: [{ type: "text", text: "Resumo ☀️", weight: "bold" }, { type: "badge", text: "2", tone: "warning" }] },
+    { type: "divider" },
+    { type: "table", columns: [{ label: "A" }], rows: [["1"]] },
+    { type: "chart", chart: { type: "bar", categories: ["A"], series: [{ name: "S", values: [1] }] }, height: 200 },
+  ] } },
+};
+
+function assertPng(image: RenderedImage): void
+{
+  assert.deepEqual([...image.png.subarray(0, 8)], pngSignature);
+  assert.equal(image.mimeType, "image/png");
+  assert.equal(Buffer.from(image.png).readUInt32BE(16), image.width);
+  assert.equal(Buffer.from(image.png).readUInt32BE(20), image.height);
+}
+
+test("every template and a free layout render a PNG at the theme's width", async () =>
+{
+  for (const [name, input] of Object.entries(inputs))
+  {
+    const image = await renderer.render(input);
+    assertPng(image);
+    assert.equal(image.width, defaultTheme.width, name);
+    assert.ok(image.height > 100 && image.height < 2000, `${name} height ${image.height}`);
+  }
+});
+
+test("the height fits the content", async () =>
+{
+  const item = { text: "Item" };
+  const short = await renderer.list({ items: [item] });
+  const long = await renderer.list({ items: Array.from({ length: 10 }, () => item) });
+  assert.ok(long.height > short.height * 3, `${short.height} -> ${long.height}`);
+});
+
+test("rendering makes no network request", async () =>
+{
+  const original = globalThis.fetch;
+  globalThis.fetch = () => Promise.reject(new Error("network access"));
+  try
+  {
+    for (const input of Object.values(inputs)) await createRenderer().render(input);
+  }
+  finally
+  {
+    globalThis.fetch = original;
+  }
+});
+
+test("the theme sets width, scale and colors once for every image", async () =>
+{
+  const themed = createRenderer(defineTheme({ width: 480, scale: 2, colors: { background: "#000000" } }));
+  assert.equal(themed.theme.colors.text, defaultTheme.colors.text);
+  const image = await themed.render(inputs["status"]!);
+  assert.equal(image.width, 960);
+  const plain = await createRenderer().render(inputs["status"]!);
+  assert.notDeepEqual(image.png, plain.png);
+});
+
+test("a request may narrow the width; the theme stays", async () =>
+{
+  const image = await renderer.render({ ...inputs["table"]!, width: 400 } as RichReplyInput);
+  assert.equal(image.width, 400);
+});
+
+test("invalid inputs are rejected with the field that is wrong", async () =>
+{
+  const invalid: unknown[] = [
+    { template: "table", columns: [{ label: "A" }, { label: "B" }], rows: [["only one"]] },
+    { template: "chart", chart: { type: "pie", categories: ["A"], series: [{ name: "S", values: [1] }, { name: "T", values: [2] }] } },
+    { template: "chart", chart: { type: "bar", categories: ["A", "B"], series: [{ name: "S", values: [1] }] } },
+    { template: "list", items: [] },
+    { template: "list", items: [{ text: "x" }], color: "#fff" },
+    { template: "layout", root: { type: "text", text: "x", color: "#ff0000" } },
+  ];
+  for (const input of invalid)
+  {
+    await assert.rejects(renderer.render(input as RichReplyInput), ZodError, JSON.stringify(input));
+  }
+});
+
+test("emoji come from the bundled Twemoji set", async () =>
+{
+  assert.match(await emojiImage("🛒"), /^data:image\/png;base64,/);
+  assert.notEqual(await emojiImage("❤️"), "");
+  assert.notEqual(await emojiImage("👨‍👩‍👧"), "");
+  assert.equal(await emojiImage("\u{10FFFF}"), "");
+});
