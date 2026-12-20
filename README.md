@@ -1,8 +1,8 @@
 # rich-reply: chart, table and list images for AI agents on WhatsApp, SMS, Telegram and Signal
 
 **Turn structured data into a PNG your AI agent or chatbot can send on any chat channel.** WhatsApp, SMS/MMS,
-Signal and Telegram can't show a table, a chart or a checklist. Markdown arrives as raw asterisks and pipes.
-rich-reply renders lists, tables, status cards, charts (bar, line, pie) and free layouts as phone-sized PNG
+Signal and Telegram have no way to show a table or a chart, and a Markdown table arrives as rows of pipes and
+dashes. rich-reply renders lists, tables, status cards, charts (bar, line, pie) and free layouts as phone-sized PNG
 images, in-process in Node.js.
 
 - **No browser, no Puppeteer, no Playwright, no headless Chrome.** Layout by [Satori](https://github.com/vercel/satori),
@@ -13,7 +13,7 @@ images, in-process in Node.js.
   layout follows it.
 - **Built for LLM tool calls.** Every input is a strict [Zod](https://zod.dev) schema with descriptions you can
   hand to a model as a tool's input schema. Invalid input fails with the field that is wrong.
-- **Small output.** Images render in 25–160 ms on a server and weigh 20–45 KB at 720 px wide.
+- **Small output.** Most images render in 25–160 ms on a server and weigh under 45 KB at 720 px wide.
 
 <table>
   <tr>
@@ -35,7 +35,7 @@ npm install rich-reply
 ```
 
 Node.js 20 or later. Pure JavaScript and WebAssembly: no native build step, no system fonts, no Chrome download.
-It works the same on Linux (glibc or Alpine), macOS and Windows, and in containers.
+Tested on Linux x64 (Debian and Alpine, in containers) and macOS on Apple silicon. Not yet tested on Windows.
 
 ## Quick start
 
@@ -156,7 +156,7 @@ const renderer = createRenderer(
 Create one renderer per theme when your application starts, and reuse it: fonts load once. A request may set its
 own `width` (320–1280); everything else comes from the theme.
 
-## Using it from an AI agent
+## Using it from an AI agent (LLM tool calling)
 
 The schemas double as tool input schemas. Give the model one tool per template, or one tool for all of them with
 `RichReplyInputSchema`. Some providers (OpenAI function calling, for one) require an object at the root of a tool
@@ -197,17 +197,17 @@ Invalid input rejects with a `ZodError` naming the field. Rendering never fetche
 
 ## Performance
 
-Measured on a Linux x64 server, Node.js 24, default theme, median of 20 renders after the first image:
+Measured on a Linux x64 server (Debian), Node.js 24, default theme, median of 20 renders after the first image:
 
 | Image | Median | Size |
 | --- | --- | --- |
 | Status card | 24 ms | 20 KB |
 | Checklist with 8 items and emoji | 65 ms | 44 KB |
 | Table with 10 rows | 157 ms | 39 KB |
-| Bar, line or pie chart | 101–119 ms | 18–26 KB |
+| Bar, line or pie chart | 102–122 ms | 18–26 KB |
 
-The first image takes about 300 ms while fonts and WebAssembly load. Each emoji is drawn once per process and
-cached. The process's memory levels off at about 400 MB over thousands of images. The production install is about
+On Alpine (musl) the same renders took about 1.3–1.8× as long. The first image takes about 300 ms while fonts
+and WebAssembly load. Each emoji is drawn once per process and cached. The process's memory levels off at about 400 MB over thousands of images. The production install is about
 100 MB, most of it ECharts and the emoji set. `node scripts/bench.ts` reproduces these numbers.
 
 ## FAQ
@@ -215,8 +215,15 @@ cached. The process's memory levels off at about 400 MB over thousands of images
 **Why not Puppeteer or Playwright?** A headless browser is a 150+ MB download, a separate process and seconds of
 startup. rich-reply runs inside your process and needs no system packages.
 
-**Why not just send Markdown?** WhatsApp, SMS and Signal show it as raw characters, and wide tables wrap into noise
-on a phone.
+**Why not just send Markdown?** No chat channel renders a Markdown table or chart. The table arrives as pipes and
+dashes, and wide tables wrap into noise on a phone. SMS shows no formatting at all.
+
+**Which chat channels does it work with?** Any channel that accepts an image upload: the WhatsApp Business
+Platform, Telegram bots, MMS through your SMS provider, Signal and others. rich-reply only makes the PNG. Your
+channel's API sends it.
+
+**Do I need an AI model to use it?** No. It's a plain function from data to PNG. The Zod schemas just make it easy
+to expose as an LLM tool.
 
 **Can I use emoji in chart labels?** Not yet. Emoji work everywhere else: titles, items, cells, badges and text.
 

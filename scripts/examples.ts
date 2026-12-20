@@ -25,9 +25,9 @@ const examples: Readonly<Record<string, RichReplyInput>> = {
   status: {
     template: "status",
     title: "Vazamento na cozinha",
-    status: { label: "Aguardando 2 orçamentos ⏳", tone: "warning" },
+    status: { label: "Aguardando 1 orçamento ⏳", tone: "warning" },
     fields: [{ label: "Próximo passo", value: "Visita técnica quinta às 14h" }, { label: "Melhor oferta", value: "R$ 380,00" }],
-    sections: [{ heading: "Prestadores", items: ["Hidráulica Exemplo — respondeu", "Reformas Modelo — sem resposta"] }],
+    sections: [{ heading: "Prestadores", items: ["Reformas Modelo — respondeu", "Reparos Exemplo — sem resposta"] }],
     footer: "Atualizado hoje às 10:42",
   },
   "chart-bar": {

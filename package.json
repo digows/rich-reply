@@ -1,7 +1,7 @@
 {
   "name": "rich-reply",
   "version": "0.1.0",
-  "description": "Turn lists, tables, status cards and charts into PNG images for AI agents and chatbots on WhatsApp, Telegram, SMS/MMS and Signal. Chart to PNG and table image in Node.js with Satori and ECharts: no browser, no Puppeteer, no network.",
+  "description": "Render lists, tables, status cards and charts as PNG images that AI agents and chatbots can send on WhatsApp, Telegram, SMS/MMS and Signal. Chart to PNG and table to image in Node.js, with no browser, no Puppeteer and no network.",
   "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",
@@ -44,7 +44,14 @@
     "no-puppeteer",
     "no-browser",
     "server-side-rendering",
-    "nodejs"
+    "nodejs",
+    "whatsapp-bot",
+    "telegram-bot",
+    "tool-calling",
+    "function-calling",
+    "chart-image",
+    "puppeteer-alternative",
+    "zod"
   ],
   "repository": {
     "type": "git",

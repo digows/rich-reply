@@ -35,10 +35,10 @@ const styles: readonly ChatStyle[] = [
 ];
 
 const bubbles: Readonly<Record<string, Bubble>> = {
-  "chat-whatsapp": { image: "list", caption: "3 pendências hoje; a mais urgente é o remédio da vovó às 9:00.", question: "me mostra minhas pendências" },
-  "chat-telegram": { image: "chart-bar", caption: "Novembro foi o mês mais caro: R$ 515.", question: "quanto gastei de mercado?" },
-  "chat-sms": { image: "table", caption: "Reformas Modelo tem o melhor preço: R$ 380.", question: "compare os orçamentos" },
-  "chat-signal": { image: "status", caption: "Visita técnica quinta às 14h; faltam 2 orçamentos.", question: "como está o vazamento?" },
+  "chat-whatsapp": { image: "list", caption: "Faltam 3 itens; o remédio da vovó é amanhã às 9:00.", question: "o que falta comprar?" },
+  "chat-telegram": { image: "chart-bar", caption: "Novembro foi o mês mais caro: R$ 515.", question: "em que mês gastei mais com mercado?" },
+  "chat-sms": { image: "table", caption: "Reformas Modelo tem o melhor preço: R$\u00a0380.", question: "compare os orçamentos" },
+  "chat-signal": { image: "status", caption: "Visita técnica quinta às 14h; falta 1 orçamento.", question: "como está o vazamento?" },
 };
 
 const phoneWidth = 440;
