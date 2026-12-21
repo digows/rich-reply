@@ -1,9 +1,9 @@
-# rich-reply: chart, table and list images for AI agents on WhatsApp, SMS, Telegram and Signal
+# rich-reply: chart, table and list images for AI agents and chatbots on WhatsApp, Telegram, SMS, Signal, Slack and Discord
 
-**Turn structured data into a PNG your AI agent or chatbot can send on any chat channel.** WhatsApp, SMS/MMS,
-Signal and Telegram have no way to show a table or a chart, and a Markdown table arrives as rows of pipes and
-dashes. rich-reply renders lists, tables, status cards, charts (bar, line, pie) and free layouts as phone-sized PNG
-images, in-process in Node.js.
+**Turn LLM and AI agent output into PNG images (tables, lists, charts, status cards) that a chatbot can send on
+WhatsApp, Telegram, SMS/MMS, Signal, Slack or Discord.** Most chat channels can't show a chart from text, and on
+WhatsApp, SMS, Signal and Telegram a Markdown table arrives as rows of pipes and dashes. rich-reply renders lists,
+tables, status cards, charts (bar, line, pie) and free layouts as phone-sized PNG images, in-process in Node.js.
 
 - **No browser, no Puppeteer, no Playwright, no headless Chrome.** Layout by [Satori](https://github.com/vercel/satori),
   charts by [Apache ECharts](https://echarts.apache.org) server-side rendering, rasterized by
@@ -158,29 +158,37 @@ own `width` (320–1280); everything else comes from the theme.
 
 ## Using it from an AI agent (LLM tool calling)
 
-The schemas double as tool input schemas. Give the model one tool per template, or one tool for all of them with
-`RichReplyInputSchema`. Some providers (OpenAI function calling, for one) require an object at the root of a tool
-schema, so wrap the union in a property:
+Works with OpenAI, Claude, the Vercel AI SDK, Mastra, LangChain and MCP servers: the schemas are Zod schemas, and
+`z.toJSONSchema` turns them into the JSON Schema every tool-calling API takes. Give the model one tool per template,
+or one tool for all of them with `RichReplyInputSchema`. Some providers (OpenAI function calling, for one) require an
+object at the root of a tool schema, so wrap the union in a property:
 
 ```ts
 import { createRenderer, RichReplyInputSchema } from "rich-reply";
 import { z } from "zod";
 
 const renderer = createRenderer();
+const name = "send_image_reply";
+const description = "Send structured data as an image: a list, table, status card, chart or free layout. Always send a short text with it.";
+const inputSchema = z.toJSONSchema(z.object({ image: RichReplyInputSchema }));
 
-const tool = {
-  name: "send_image_reply",
-  description: "Send structured data as an image: a list, table, status card, chart or free layout. Always send a short text with it.",
-  inputSchema: z.toJSONSchema(z.object({ image: RichReplyInputSchema })),
-  async run(input: { image: unknown }) {
-    const image = await renderer.render(RichReplyInputSchema.parse(input.image));
-    const mediaId = await uploadToYourChannel(image.png, image.mimeType); // your channel's media API
-    return { mediaId, width: image.width, height: image.height }; // return a reference, not the bytes
-  },
-};
+// Claude (Anthropic Messages API)
+const claudeTool = { name, description, input_schema: inputSchema };
+// OpenAI (Chat Completions)
+const openAiTool = { type: "function", function: { name, description, parameters: inputSchema } };
+// Vercel AI SDK, Mastra and LangChain take the Zod schema itself: z.object({ image: RichReplyInputSchema })
+
+// When the model calls the tool:
+async function run(input: { image: unknown }) {
+  const image = await renderer.render(RichReplyInputSchema.parse(input.image));
+  const mediaId = await uploadToYourChannel(image.png, image.mimeType); // your channel's media API
+  return { mediaId, width: image.width, height: image.height }; // return a reference, not the bytes
+}
 ```
 
-Keep the PNG out of the model's context: store it, send it, and give the model a reference.
+Keep the PNG out of the model's context: store it, send it, and give the model a reference. The PNG is a plain
+buffer, so any channel that accepts an image sends it: Baileys or the WhatsApp Cloud API, the Telegram Bot API, an
+MMS gateway, Signal, Slack or Discord.
 
 ## API
 
