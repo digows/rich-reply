@@ -6,8 +6,8 @@ import { heading, tableRows } from "./shared.ts";
 export function tableTemplate(input: TableInput, theme: Theme): Element
 {
   return box({ flexDirection: "column", gap: theme.spacing.md }, [
-    input.title === undefined ? null : heading(input.title, theme),
+    input.title == null ? null : heading(input.title, theme),
     tableRows(input.columns, input.rows, theme),
-    input.footnote === undefined ? null : text(input.footnote, { fontSize: theme.fontSize.xs, color: theme.colors.mutedText }),
+    input.footnote == null ? null : text(input.footnote, { fontSize: theme.fontSize.xs, color: theme.colors.mutedText }),
   ]);
 }

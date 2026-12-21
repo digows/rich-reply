@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ZodError } from "zod";
-import { createRenderer, defaultTheme, defineTheme, type RenderedImage, type RichReplyInput } from "../src/index.ts";
+import { z, ZodError } from "zod";
+import { createRenderer, defaultTheme, defineTheme, type RenderedImage, type RichReplyInput, RichReplyInputSchema } from "../src/index.ts";
 import { emojiImage } from "../src/emoji.ts";
 import { listItems } from "../src/templates/shared.ts";
 import { chartSvg } from "../src/chart.ts";
@@ -146,4 +146,38 @@ test("horizontal bars follow the given order from the top (C-065)", () =>
   const texts = chartTexts(chartSvg(spending, defaultTheme, 640, 360));
   const rows = spending.categories.map((category) => texts.find((entry) => entry.text === category)!.y);
   assert.deepEqual(rows, [...rows].sort((a, b) => a - b));
+});
+
+/** Every property a JSON Schema object leaves optional, with whether it also accepts null. */
+function optionalFields(schema: unknown, path = "$"): { path: string; nullable: boolean }[]
+{
+  if (Array.isArray(schema)) return schema.flatMap((entry, index) => optionalFields(entry, `${path}[${index}]`));
+  if (typeof schema !== "object" || schema === null) return [];
+  const node = schema as { properties?: Record<string, unknown>; required?: string[] };
+  const own = Object.entries(node.properties ?? {})
+    .filter(([key]) => !(node.required ?? []).includes(key))
+    .map(([key, field]) => ({ path: `${path}.${key}`, nullable: JSON.stringify(field).includes("\"type\":\"null\"") }));
+  return [...own, ...Object.entries(schema).flatMap(([key, value]) => optionalFields(value, `${path}.${key}`))];
+}
+
+test("every optional field also accepts null, for models whose provider cannot leave a field out", () =>
+{
+  const fields = optionalFields(z.toJSONSchema(RichReplyInputSchema));
+  assert.ok(fields.length > 20, `${fields.length} optional fields`);
+  assert.deepEqual(fields.filter((field) => !field.nullable).map((field) => field.path), []);
+});
+
+test("a null field renders as if it were left out; an empty string is still refused", async () =>
+{
+  const sent = {
+    template: "list", title: null, width: null,
+    items: [{ text: "Trocar o óleo", detail: null, checked: null }, { text: "Ligar", detail: null, checked: null }],
+  } as unknown as RichReplyInput;
+  const withNulls = await renderer.render(sent);
+  const without = await renderer.render({ template: "list", items: [{ text: "Trocar o óleo" }, { text: "Ligar" }] });
+  assert.deepEqual([...withNulls.png], [...without.png]);
+  await renderer.render({ template: "chart", title: null, width: null, chart: { type: "bar", categories: ["A"],
+    series: [{ name: "S", values: [1] }], valuePrefix: null, valueSuffix: null, horizontal: null, stacked: null } } as unknown as RichReplyInput);
+  await assert.rejects(renderer.render({ template: "list", title: "", items: [{ text: "A" }] }), ZodError);
+  await assert.rejects(renderer.render({ template: "list", items: [{ text: null }] } as unknown as RichReplyInput), ZodError);
 });

@@ -9,14 +9,14 @@ import type { Theme } from "./theme.ts";
 const alignments = { start: "flex-start", center: "center", end: "flex-end", stretch: "stretch" } as const;
 const justifications = { start: "flex-start", center: "center", end: "flex-end", between: "space-between" } as const;
 
-function space(name: "none" | "sm" | "md" | "lg" | undefined, theme: Theme, fallback: number): number
+function space(name: "none" | "sm" | "md" | "lg" | null | undefined, theme: Theme, fallback: number): number
 {
-  return name === undefined ? fallback : name === "none" ? 0 : theme.spacing[name];
+  return name == null ? fallback : name === "none" ? 0 : theme.spacing[name];
 }
 
-function textColor(name: string | undefined, theme: Theme): string
+function textColor(name: string | null | undefined, theme: Theme): string
 {
-  if (name === undefined || name === "text") return theme.colors.text;
+  if (name == null || name === "text") return theme.colors.text;
   if (name === "muted") return theme.colors.mutedText;
   if (name === "accent") return theme.colors.accent;
   return theme.colors.tones[name as keyof Theme["colors"]["tones"]].text;
@@ -43,7 +43,7 @@ export async function layoutElement(
     case "column":
     case "row":
     {
-      const padding = space(node.padding, theme, node.background === undefined && node.border !== true ? 0 : theme.spacing.md);
+      const padding = space(node.padding, theme, node.background == null && node.border !== true ? 0 : theme.spacing.md);
       const gap = space(node.gap, theme, theme.spacing.md);
       const inner = width - padding * 2 - (node.border === true ? 2 : 0);
       const childWidth = node.type === "row"
@@ -54,10 +54,10 @@ export async function layoutElement(
         gap,
         padding,
         ...(node.grow === true ? { flexGrow: 1, flexBasis: 0, minWidth: 0 } : {}),
-        ...(node.align === undefined ? {} : { alignItems: alignments[node.align] }),
-        ...(node.justify === undefined ? {} : { justifyContent: justifications[node.justify] }),
-        ...(node.background === undefined ? {} : { backgroundColor: surface(node.background, theme) }),
-        ...(node.background === undefined && node.border !== true ? {} : { borderRadius: theme.radius }),
+        ...(node.align == null ? {} : { alignItems: alignments[node.align] }),
+        ...(node.justify == null ? {} : { justifyContent: justifications[node.justify] }),
+        ...(node.background == null ? {} : { backgroundColor: surface(node.background, theme) }),
+        ...(node.background == null && node.border !== true ? {} : { borderRadius: theme.radius }),
         ...(node.border === true ? { border: `1px solid ${theme.colors.border}` } : {}),
       }, await Promise.all(node.children.map((child) => layoutElement(child, theme, fonts, childWidth))));
     }
@@ -67,7 +67,7 @@ export async function layoutElement(
         fontWeight: node.weight === "bold" ? 700 : 400,
         color: textColor(node.color, theme),
         lineHeight: 1.3,
-        ...(node.align === undefined ? {} : { textAlign: node.align, justifyContent: alignments[
+        ...(node.align == null ? {} : { textAlign: node.align, justifyContent: alignments[
           node.align === "left" ? "start" : node.align === "right" ? "end" : "center"
         ] }),
       });

@@ -11,6 +11,7 @@ import {
   type ListInput,
   type RichReplyInput,
   RichReplyInputSchema,
+  withoutNulls,
   type StatusInput,
   type TableInput,
 } from "./schema.ts";
@@ -82,7 +83,7 @@ export function createRenderer(theme: Theme = defaultTheme): Renderer
 
   async function render(value: RichReplyInput): Promise<RenderedImage>
   {
-    const input = RichReplyInputSchema.parse(value);
+    const input = RichReplyInputSchema.parse(withoutNulls(value));
     const width = input.width ?? theme.width;
     const tree = box({
       flexDirection: "column",

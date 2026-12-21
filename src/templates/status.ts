@@ -20,7 +20,7 @@ export function statusTemplate(input: StatusInput, theme: Theme): Element
   return box({ flexDirection: "column", gap: theme.spacing.lg }, [
     heading(input.title, theme),
     badge(input.status.label, input.status.tone, theme),
-    input.fields === undefined || input.fields.length === 0 ? null : box({
+    input.fields == null || input.fields.length === 0 ? null : box({
       flexDirection: "column",
       gap: theme.spacing.md,
       padding: theme.spacing.lg,
@@ -43,6 +43,6 @@ export function statusTemplate(input: StatusInput, theme: Theme): Element
         ),
       ])
     ),
-    input.footer === undefined ? null : text(input.footer, { fontSize: theme.fontSize.xs, color: theme.colors.mutedText }),
+    input.footer == null ? null : text(input.footer, { fontSize: theme.fontSize.xs, color: theme.colors.mutedText }),
   ]);
 }

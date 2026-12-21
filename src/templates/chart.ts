@@ -30,7 +30,7 @@ export async function chartTemplate(
 {
   const height = Math.round(contentWidth * (input.chart.type === "pie" ? 0.8 : 0.62));
   return box({ flexDirection: "column", gap: theme.spacing.md }, [
-    input.title === undefined ? null : heading(input.title, theme),
+    input.title == null ? null : heading(input.title, theme),
     await chartImage(input.chart, theme, fonts, contentWidth, height),
   ]);
 }

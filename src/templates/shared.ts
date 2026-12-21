@@ -25,7 +25,7 @@ function checkMark(size: number, color: string): Element
 /** The items of a list: a check mark when any item says whether it is done, a bullet otherwise. */
 export function listItems(items: readonly ListItem[], theme: Theme): Element
 {
-  const checklist = items.some((item) => item.checked !== undefined);
+  const checklist = items.some((item) => item.checked != null);
   const size = Math.round(theme.fontSize.md * 1.1);
   const marker = (item: ListItem): Element =>
     checklist
@@ -54,7 +54,7 @@ export function listItems(items: readonly ListItem[], theme: Theme): Element
           color: item.checked === true ? theme.colors.mutedText : theme.colors.text,
           ...(item.checked === true ? { textDecoration: "line-through" } : {}),
         }),
-        item.detail === undefined ? null : text(item.detail, { fontSize: theme.fontSize.sm, color: theme.colors.mutedText }),
+        item.detail == null ? null : text(item.detail, { fontSize: theme.fontSize.sm, color: theme.colors.mutedText }),
       ]),
     ])
   ));

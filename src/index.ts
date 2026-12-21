@@ -18,6 +18,7 @@ export {
   type TableColumn,
   type TableInput,
   TableSchema,
+  withoutNulls,
 } from "./schema.ts";
 export {
   defaultTheme,

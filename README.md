@@ -186,6 +186,9 @@ async function run(input: { image: unknown }) {
 }
 ```
 
+Every optional field also accepts `null`, meaning "left out", because some providers' tool calling cannot leave a
+field out; `render` drops nulls before validating, and an empty string is still refused.
+
 Keep the PNG out of the model's context: store it, send it, and give the model a reference. The PNG is a plain
 buffer, so any channel that accepts an image sends it: Baileys or the WhatsApp Cloud API, the Telegram Bot API, an
 MMS gateway, Signal, Slack or Discord.
