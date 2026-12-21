@@ -25,10 +25,21 @@ export function chartSvg(chart: ChartData, theme: Theme, width: number, height: 
   const legend = chart.series.length > 1 || chart.type === "pie"
     ? { bottom: 0, textStyle: text, itemGap: theme.spacing.md }
     : undefined;
+  const horizontal = chart.type === "bar" && chart.horizontal === true;
+  // Horizontal bars read top to bottom in the given order.
   const categoryAxis = { type: "category" as const, data: chart.categories, axisLabel: { ...text, interval: 0 },
-    axisLine: { lineStyle: { color: theme.colors.border } }, axisTick: { show: false } };
-  const valueAxis = { type: "value" as const, axisLabel: { ...text, formatter: format },
+    axisLine: { lineStyle: { color: theme.colors.border } }, axisTick: { show: false },
+    ...(horizontal ? { inverse: true } : {}) };
+  // The last value label ends at the plot's edge instead of past it, and labels that would overlap are skipped.
+  const valueAxis = { type: "value" as const,
+    axisLabel: { ...text, formatter: format, hideOverlap: true, alignMinLabel: "left" as const,
+      alignMaxLabel: "right" as const },
     splitLine: { lineStyle: { color: theme.colors.border } } };
+  // A value written after the end of a horizontal bar needs room right of the plot: the widest one, estimated.
+  const valueLabelRoom = horizontal && label.show
+    ? Math.ceil(Math.max(...chart.series[0]!.values.map((value) => format(value).length)) * theme.fontSize.xs * 0.62)
+      + theme.spacing.sm
+    : 0;
   const series = chart.type === "pie"
     ? [{
       type: "pie" as const,
@@ -44,7 +55,7 @@ export function chartSvg(chart: ChartData, theme: Theme, width: number, height: 
       data: entry.values,
       ...(chart.stacked === true ? { stack: "total" } : {}),
       ...(chart.type === "line" ? { smooth: false, symbolSize: 8, lineStyle: { width: 3 } } : { barMaxWidth: 64 }),
-      label: { ...label, position: chart.type === "bar" && chart.horizontal === true ? "right" : "top" },
+      label: { ...label, position: horizontal ? "right" : "top" },
     }));
   const instance = echarts.init(null, null, { renderer: "svg", ssr: true, width, height });
   try
@@ -55,10 +66,10 @@ export function chartSvg(chart: ChartData, theme: Theme, width: number, height: 
       textStyle: text,
       ...(legend === undefined ? {} : { legend }),
       ...(chart.type === "pie" ? {} : {
-        grid: { left: 8, right: theme.spacing.lg, top: theme.spacing.lg, bottom: legend === undefined ? 8 : 40,
+        grid: { left: 8, right: theme.spacing.lg + valueLabelRoom, top: theme.spacing.lg, bottom: legend === undefined ? 8 : 40,
           containLabel: true },
-        xAxis: chart.horizontal === true ? valueAxis : categoryAxis,
-        yAxis: chart.horizontal === true ? categoryAxis : valueAxis,
+        xAxis: horizontal ? valueAxis : categoryAxis,
+        yAxis: horizontal ? categoryAxis : valueAxis,
       }),
       series,
     });

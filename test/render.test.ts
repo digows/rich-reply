@@ -4,6 +4,7 @@ import { ZodError } from "zod";
 import { createRenderer, defaultTheme, defineTheme, type RenderedImage, type RichReplyInput } from "../src/index.ts";
 import { emojiImage } from "../src/emoji.ts";
 import { listItems } from "../src/templates/shared.ts";
+import { chartSvg } from "../src/chart.ts";
 
 const pngSignature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const renderer = createRenderer();
@@ -110,4 +111,39 @@ test("a done item's check mark is drawn, not a font glyph, so any theme font sho
   const marker = JSON.stringify(listItems([{ text: "Café", checked: true }], defaultTheme));
   assert.ok(marker.includes("data:image/svg+xml;base64,"));
   assert.ok(!marker.includes("✓"));
+});
+
+/** Each text of a chart SVG with its horizontal extent, estimated from its anchor, length and font size. */
+function chartTexts(svg: string): { text: string; left: number; right: number; y: number }[]
+{
+  return [...svg.matchAll(/<text[^>]*text-anchor="(start|middle|end)"[^>]*font-size:(\d+)px[^>]*translate\(([\d.]+) ([\d.]+)\)[^>]*>([^<]*)<\/text>/g)]
+    .map(([, anchor, size, x, y, text]) =>
+    {
+      const width = text!.length * Number(size) * 0.55;
+      const start = Number(x) - (anchor === "end" ? width : anchor === "middle" ? width / 2 : 0);
+      return { text: text!, left: start, right: start + width, y: Number(y) };
+    });
+}
+
+const spending = {
+  type: "bar" as const,
+  horizontal: true,
+  categories: ["Supermercado Bom Preço", "Feira", "Padaria", "Açougue"],
+  series: [{ name: "Dezembro", values: [600, 180, 95, 240] }],
+  valuePrefix: "R$ ",
+};
+
+test("every label of a horizontal bar chart is inside the image (C-064)", () =>
+{
+  const width = 640;
+  const texts = chartTexts(chartSvg(spending, defaultTheme, width, 360));
+  assert.ok(texts.some((entry) => entry.text === "R$ 600"), "the largest value is labeled");
+  for (const entry of texts) assert.ok(entry.left >= 0 && entry.right <= width, `${entry.text}: ${entry.left}..${entry.right}`);
+});
+
+test("horizontal bars follow the given order from the top (C-065)", () =>
+{
+  const texts = chartTexts(chartSvg(spending, defaultTheme, 640, 360));
+  const rows = spending.categories.map((category) => texts.find((entry) => entry.text === category)!.y);
+  assert.deepEqual(rows, [...rows].sort((a, b) => a - b));
 });
