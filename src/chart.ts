@@ -3,16 +3,26 @@ import { GridComponent, LegendComponent } from "echarts/components";
 import { LegacyGridContainLabel } from "echarts/features";
 import * as echarts from "echarts/core";
 import { SVGRenderer } from "echarts/renderers";
+import { numberFormat, stepFormat } from "./number.ts";
 import type { ChartData } from "./schema.ts";
 import type { Theme } from "./theme.ts";
 
 echarts.use([BarChart, LineChart, PieChart, GridComponent, LegendComponent, LegacyGridContainLabel, SVGRenderer]);
 
-/** A value as the chart writes it: the theme's locale, plus the chart's prefix and suffix. */
+/** A value as the chart writes it: the theme's locale, as currency when marked as money, plus the prefix and suffix. */
 function formatter(chart: ChartData, theme: Theme): (value: number) => string
 {
-  const number = new Intl.NumberFormat(theme.locale, { maximumFractionDigits: 2 });
-  return (value) => `${chart.valuePrefix ?? ""}${number.format(value)}${chart.valueSuffix ?? ""}`;
+  const number = numberFormat(theme.locale, chart.currency, { maximumFractionDigits: 2 });
+  const prefix = chart.currency == null ? chart.valuePrefix ?? "" : "";
+  return (value) => `${prefix}${number.format(value)}${chart.valueSuffix ?? ""}`;
+}
+
+/** An axis step as the chart writes it: like a value, but a whole money step drops the cents. */
+function stepFormatter(chart: ChartData, theme: Theme): (value: number) => string
+{
+  const prefix = chart.currency == null ? chart.valuePrefix ?? "" : "";
+  return (value) =>
+    `${prefix}${stepFormat(theme.locale, chart.currency, value).format(value)}${chart.valueSuffix ?? ""}`;
 }
 
 /** The chart drawn as an SVG document by ECharts' server-side renderer, in the theme's font and colors. */
@@ -32,7 +42,7 @@ export function chartSvg(chart: ChartData, theme: Theme, width: number, height: 
     ...(horizontal ? { inverse: true } : {}) };
   // The last value label ends at the plot's edge instead of past it, and labels that would overlap are skipped.
   const valueAxis = { type: "value" as const,
-    axisLabel: { ...text, formatter: format, hideOverlap: true, alignMinLabel: "left" as const,
+    axisLabel: { ...text, formatter: stepFormatter(chart, theme), hideOverlap: true, alignMinLabel: "left" as const,
       alignMaxLabel: "right" as const },
     splitLine: { lineStyle: { color: theme.colors.border } } };
   // A value written after the end of a horizontal bar needs room right of the plot: the widest one, estimated.

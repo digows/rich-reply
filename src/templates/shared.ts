@@ -1,11 +1,12 @@
 import { box, type Element, image, text } from "../element.ts";
 import type { ListItem, TableColumn } from "../schema.ts";
+import { numberFormat } from "../number.ts";
 import type { Theme } from "../theme.ts";
 
-/** A cell as the table writes it: numbers in the theme's locale, text as given. */
-export function cellText(value: string | number, theme: Theme): string
+/** A cell as the table writes it: numbers in the theme's locale, as currency in a money column; text as given. */
+export function cellText(value: string | number, column: TableColumn | undefined, theme: Theme): string
 {
-  return typeof value === "number" ? new Intl.NumberFormat(theme.locale).format(value) : value;
+  return typeof value === "number" ? numberFormat(theme.locale, column?.currency).format(value) : value;
 }
 
 export function heading(value: string, theme: Theme): Element
@@ -68,7 +69,7 @@ export function tableRows(
 ): Element
 {
   const weights = columns.map((column, index) =>
-    Math.min(30, Math.max(4, column.label.length, ...rows.map((row) => cellText(row[index] ?? "", theme).length)))
+    Math.min(30, Math.max(4, column.label.length, ...rows.map((row) => cellText(row[index] ?? "", columns[index], theme).length)))
   );
   const justify = { left: "flex-start", center: "center", right: "flex-end" } as const;
   const cell = (value: string, index: number, header: boolean): Element =>
@@ -96,7 +97,7 @@ export function tableRows(
       box({
         borderTop: `1px solid ${theme.colors.border}`,
         backgroundColor: rowIndex % 2 === 1 ? theme.colors.surface : theme.colors.background,
-      }, row.map((value, index) => cell(cellText(value, theme), index, false)))
+      }, row.map((value, index) => cell(cellText(value, columns[index], theme), index, false)))
     ),
   ]);
 }

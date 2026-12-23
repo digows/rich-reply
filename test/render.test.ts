@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { z, ZodError } from "zod";
 import { createRenderer, defaultTheme, defineTheme, type RenderedImage, type RichReplyInput, RichReplyInputSchema } from "../src/index.ts";
 import { emojiImage } from "../src/emoji.ts";
-import { listItems } from "../src/templates/shared.ts";
+import { cellText, listItems } from "../src/templates/shared.ts";
 import { chartSvg } from "../src/chart.ts";
 
 const pngSignature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
@@ -180,4 +180,42 @@ test("a null field renders as if it were left out; an empty string is still refu
     series: [{ name: "S", values: [1] }], valuePrefix: null, valueSuffix: null, horizontal: null, stacked: null } } as unknown as RichReplyInput);
   await assert.rejects(renderer.render({ template: "list", title: "", items: [{ text: "A" }] }), ZodError);
   await assert.rejects(renderer.render({ template: "list", items: [{ text: null }] } as unknown as RichReplyInput), ZodError);
+});
+
+const brazil = defineTheme({ locale: "pt-BR" });
+const spaced = (texts: string[]) => texts.map((entry) => entry.replace(/\u00a0/g, " "));
+
+test("a chart marked as money shows currency with the cents; a whole axis step drops them (C-070)", () =>
+{
+  const money = { type: "bar" as const, categories: ["Mercado", "Luz"], currency: "BRL",
+    series: [{ name: "Gastos", values: [1515.4, 600] }] };
+  const texts = spaced(chartTexts(chartSvg(money, brazil, 640, 360)).map((entry) => entry.text));
+  assert.ok(texts.includes("R$ 1.515,40"), texts.join(" | "));
+  assert.ok(texts.includes("R$ 600,00"), texts.join(" | "));
+  assert.ok(texts.includes("R$ 300"), "a whole axis step: " + texts.join(" | "));
+  const whole = spaced(chartTexts(chartSvg({ ...money, series: [{ name: "Gastos", values: [1500, 600] }] }, brazil, 640, 360))
+    .map((entry) => entry.text));
+  assert.ok(whole.includes("R$ 1.500,00") && whole.includes("R$ 600,00"), whole.join(" | "));
+});
+
+test("a chart that is not money keeps its plain numbers (C-070)", () =>
+{
+  const visits = { type: "bar" as const, categories: ["Jan", "Fev"], valueSuffix: " visitas",
+    series: [{ name: "Visitas", values: [3, 4.5] }] };
+  const texts = spaced(chartTexts(chartSvg(visits, brazil, 640, 360)).map((entry) => entry.text));
+  assert.ok(texts.includes("3 visitas") && texts.includes("4,5 visitas"), texts.join(" | "));
+});
+
+test("a table money column shows currency with the cents; other columns keep plain numbers (C-070)", () =>
+{
+  const price = { label: "Valor", currency: "BRL" };
+  const count = { label: "Visitas" };
+  assert.deepEqual(spaced([cellText(1515.4, price, brazil), cellText(600, price, brazil), cellText(3, count, brazil),
+    cellText("Água", price, brazil)]), ["R$ 1.515,40", "R$ 600,00", "3", "Água"]);
+});
+
+test("currency takes an ISO 4217 code; anything else is refused", () =>
+{
+  assert.throws(() => RichReplyInputSchema.parse({ template: "chart", chart: { type: "bar", categories: ["A"],
+    currency: "R$", series: [{ name: "S", values: [1] }] } }), ZodError);
 });

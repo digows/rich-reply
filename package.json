@@ -1,6 +1,6 @@
 {
   "name": "rich-reply",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Turn LLM and AI agent output into PNG images (tables, lists, charts, status cards) to send on WhatsApp, Telegram, SMS, Signal, Slack or Discord. No browser, no Puppeteer, no network.",
   "license": "MIT",
   "author": "Rodrigo P. Fraga",

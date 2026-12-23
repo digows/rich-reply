@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.2
+
+- **Money shows as currency.** A chart and a table column take an optional `currency`, an ISO 4217 code such as
+  `"BRL"`. Values it marks show as currency in the theme's locale with the cents: "R$ 1.515,40", "R$ 600,00". A whole
+  axis step drops the cents ("R$ 300"). Numbers without it keep their plain format. With `currency` set, a chart's
+  `valuePrefix` is not written.
+
 ## 0.1.1
 
 - **Optional fields accept `null`.** Every optional field of every schema also accepts `null`, meaning "left out", so a

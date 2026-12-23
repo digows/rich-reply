@@ -34,9 +34,14 @@ export const ListSchema = z.strictObject({
   width: WidthSchema,
 }).describe("A list or checklist: one item per line, with an optional detail line and check mark.");
 
+const CurrencySchema = z.string().regex(/^[A-Z]{3}$/, "An ISO 4217 code in capitals, such as BRL")
+  .describe("Marks the values as money: the ISO 4217 currency code, such as \"BRL\" or \"USD\". They show as currency "
+    + "with the cents (\"R$ 1.515,40\", \"R$ 600,00\"). Leave it out for numbers that are not money.");
+
 export const TableColumnSchema = z.strictObject({
   label: text(80),
   align: z.enum(["left", "center", "right"]).nullish().describe("Right-align numbers and amounts."),
+  currency: CurrencySchema.nullish(),
 });
 
 const TableCellSchema = z.union([z.string().max(300), z.number()]);
@@ -83,7 +88,9 @@ export const ChartDataSchema = z.strictObject({
     name: text(60),
     values: z.array(z.number()).min(1).max(50),
   })).min(1).max(8).describe("One value per category in each series. A pie takes exactly one series."),
-  valuePrefix: z.string().max(8).nullish().describe("Written before each value, such as \"R$ \" or \"$\"."),
+  currency: CurrencySchema.nullish(),
+  valuePrefix: z.string().max(8).nullish()
+    .describe("Written before each value when it is not money, such as \"~\". Money takes currency instead."),
   valueSuffix: z.string().max(8).nullish().describe("Written after each value, such as \"%\" or \" kg\"."),
   horizontal: z.boolean().nullish().describe("Bars run left to right; for long category names."),
   stacked: z.boolean().nullish().describe("Series stack on each other instead of side by side."),
